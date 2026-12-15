@@ -9,7 +9,7 @@
 
 默认在 Codex 内置浏览器完成本轮检测，并在持久化后复测；另有指定浏览器或该浏览器故障时，也需独立验收。检测超时、错误或空结果不算通过。中国软件正常时不改应用路由，只有出现联网不稳定才进入兼容修复。
 
-**执行入口：[SKILL.md](SKILL.md)** · [Windows DNS 操作与回滚](references/windows-dns.md) · [目标页验收](references/acceptance.md) · [WebRTC 排查](references/webrtc.md) · [完整流程图](references/agent-flow.md) · [持久化与复发排查](references/persistence.md)
+**执行入口：[SKILL.md](SKILL.md)** · [Windows DNS 操作与回滚](references/windows-dns.md) · [目标页验收](references/acceptance.md) · [WebRTC 排查](references/webrtc.md) · [节点切换检查](references/node-switch.md) · [完整流程图](references/agent-flow.md) · [持久化与复发排查](references/persistence.md)
 
 **仅异常时使用：[微信、剪映、国内网页的兼容规则配方](references/verified-rule-recipe.md)**。这是条件分支，不是默认预置规则或一键应用配置。
 
@@ -28,6 +28,13 @@ flowchart TD
   H --> I{两项仍通过吗}
   I -->|是| G
   I -->|否| B
+  G --> J{需要核验其他节点吗}
+  J -->|否| Z[结束并标明未测范围]
+  J -->|是| K[同一浏览器重新检查 DNS 与 WebRTC UDP]
+  K --> L{两项完整通过吗}
+  L -->|否| M[按证据排查，必要且授权后修复]
+  M --> B
+  L -->|是| Z
 ```
 
 ## 它解决什么
@@ -36,6 +43,8 @@ flowchart TD
 - 分别定位 DNS 和浏览器 WebRTC，保护现有正常业务，避免靠拦截测试请求制造通过。
 - 仅在中国软件异常时，按证据处理应用直连、IPv6、fake-ip、回环与认证问题。
 - 排查订阅换 UID、扩展覆盖和配置重新生成导致的复发，并核对最终结果。
+- 切换节点（例如日本或台湾）后，在同一浏览器重新检查 DNS 和 WebRTC UDP；必要时依据证据识别稳定出站组并修复，持久化后复测。保留已有国内应用直连。
+- 面向不同订阅复用已验证方法：识别当前策略组与扩展链，按需使用全局增强，并检查订阅层是否覆盖；未实测的订阅和节点明确标记。
 - 保存同一组有效变更，明确直连例外、测试覆盖和回滚方式。
 
 它不是 VPN 服务、节点订阅或一键匿名工具。两项通过只描述当前浏览器、配置和检测时间；不代表所有应用永久无泄露。DoH 不等于经代理，直连业务仍使用本地出口。Claude 信任分数、住宅 IP 或“中国出口”卡片不替代这两项验收。

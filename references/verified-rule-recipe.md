@@ -49,9 +49,11 @@ rules:
 | `fallback` | 空列表 | 本例移除了旧回退上游；其他环境先检查需求，不盲删可用的备用路径 |
 | `proxy-server-nameserver-policy` | 空映射 | 本例没有节点专属域名策略；已有有效策略需要合并，不能直接清空 |
 
-不要把 `proxy-server-nameserver` 指回同一个内核的 DNS 监听端口：节点解析可能再依赖尚未建立的代理，形成自引用或循环。若本地端口是另一个独立解析服务，应追踪其依赖再判断，不能仅因地址是回环就断言有循环。配置语义见 [Mihomo DNS 文档](https://wiki.metacubex.one/config/dns/)；通用目标边界见 [DNS 与分流](dns-routing.md)。
+本例不需要回环引导。不要盲目把 `proxy-server-nameserver` 指回同一个内核的 DNS 监听端口，节点解析可能再依赖尚未建立的代理，形成循环。已有同内核回环且节点依赖 hosts 重定向时，也不要直接用表中 IP DoH 替换。先按 [别名例外](dns-routing.md) 做冷启动对照，证实精确策略独立终止。若本地端口是另一个独立解析服务，应追踪其依赖再判断，不能仅因地址是回环就断言有循环。配置语义见 [Mihomo DNS 文档](https://wiki.metacubex.one/config/dns/)；通用目标边界见 [DNS 与分流](dns-routing.md)。
 
 `#DIRECT` 仅选择出站，不能自动解决 DoH 主机名本身的引导依赖。使用 IP 形式的 DoH 仍须证书校验有效且链路可达；不得关闭 TLS 校验。缓存命中时成功不能证明无缓存启动可用；在合适时机单独验证节点引导和解析器引导，没有执行就标记未测。
+
+表中的空节点策略仅适用于当时样本。迁移前依 [节点引导检查](dns-routing.md) 追踪节点域名、hosts 别名和动态成员，确认不依赖尚未建立的主组。保留当前明确的国内策略和代理例外，按 [隔离验证](mihomo-recipes.md) 检查 UDP 失效时受保护流量不会落入国内 DIRECT 或其他直连兜底。
 
 ### 十四项局部 DNS 例外
 

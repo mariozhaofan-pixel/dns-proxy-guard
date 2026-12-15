@@ -1,6 +1,14 @@
 # 离线辅助脚本
 
-脚本只读取显式提供的文件或生成一个新文件，不自动寻找用户配置，不访问网络、控制器或操作系统 DNS。输入和输出可能包含网络信息，放在仓库外的私有目录。不要将完整配置作为 issue 附件。
+配置脚本只读取显式提供的文件或生成一个新文件，不自动寻找用户配置，不访问网络、控制器或操作系统 DNS。输入和输出可能包含网络信息，放在仓库外的私有目录。不要将完整配置作为 issue 附件。
+
+## 清点浏览器安装候选
+
+```sh
+python scripts/browser_inventory.py
+```
+
+无参只读清点本机安装候选，输出脱敏摘要。清单可能有遗漏或残留，无法证明已通过检测。按[浏览器覆盖清单](browser-coverage.md)逐一核实 Chrome、夸克、Edge、Safari 等及 Codex、Claude 等宿主的真实内嵌能力。外部跳转、CLI/API 均无法代验宿主 WebView。
 
 ## 审查配置与保留项
 
@@ -28,6 +36,29 @@ python scripts/audit_mihomo.py /private/path/verified.json --compare /private/pa
 两份输入应是同一生成阶段的完整配置副本。此模式必须带 `--compare`，并额外要求所有字段等价，包括 DNS、sniffer、新增节点和未知字段；`--allow-process` / `--allow-outbound` 不放宽等价要求。普通对象键重排不影响结果，DNS 内映射顺序、所有列表顺序、字段存在性和值类型均参与比较。任一差异返回 2，只输出固定分类布尔值，不回显差异内容。
 
 这适合发现脚本后续覆盖、DNS 回退或应用兼容规则未被持久化。不能用原始订阅与最终配置直接要求等价，也不能把离线等价当作实际重新加载或真实业务已通过。更完整的验证步骤见 [持久化说明](persistence.md)。
+
+## 静态检查主组、DNS 和 UDP
+
+在仓库根目录运行。每份订阅分别用最终生成配置的私有副本，按该订阅的实际组名填写。以下路径和名称均为虚构示例。
+
+```sh
+python scripts/check_egress.py /private/path/example.json --group "示例主组"
+python scripts/check_egress.py /private/path/example.yaml --group "示例主组" --follow "示例网页组" --follow "示例媒体组"
+```
+
+`--group` 指定主组。`--follow` 可省略或重复，每个指定组必须仅以主组为唯一静态成员，且没有 `use`、`include-all` 等动态扩展。当前恰好选中主组仍可能在切换后偏离。独立出口和国内直连组不填入该参数，不为通过检查而改写用户的分流选择。
+
+脚本检查组成员、直连路径和 UDP 声明，也检查 DNS 上游及引导依赖。默认解析和回退要绑定主组，`default-nameserver` 应能用加密的 IP 端点独立引导。逐项核对 JSON 中的 `status` 与 `findings`。
+
+| 退出码 | 状态 | 下一步 |
+| --- | --- | --- |
+| 0 | `candidate` | 仅为静态候选。按[验收表](acceptance.md)核对真实选择、新查询、浏览器和独立 UDP |
+| 1 | `blocked` 或 `review` | 前者有明确冲突，如直连分支、禁用 UDP 或跟随不符。后者有待核条件，如动态成员、能力未知或独立 DNS 策略。先核实原因及授权范围 |
+| 2 | 输入错误 | 检查路径、参数、格式和 YAML 依赖，修正后重跑 |
+
+遇到 `bootstrap_loopback`，核对 `proxy-server-nameserver` 的 UDP 回环地址是否指向本机 DNS 同族监听端口。即使节点域名和 hosts 别名链都有独立加密解析策略，也要复核运行态，排除引导查询绕回待建立的代理。缺失覆盖可能同时触发 `bootstrap_cycle` 或 `dns_plain`，按整体状态处理。`filtered_group`、`follow_unknown` 提示需核实过滤后的成员与实际跟随关系。
+
+静态结果不包含维护状态、实际回退或运行连接。脚本不切换节点，不执行 STUN 测试，也不替代上述配置保留及等价检查。交付末尾按[节点建议](node-advice.md)分类。仅有静态候选时列为未验证，首选和备用均可为空。
 
 ## 生成 IPv4 兼容例外
 

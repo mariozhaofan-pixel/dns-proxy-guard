@@ -4,6 +4,23 @@ description: 检测和修复 Clash Verge / Mihomo 的 DNS、WebRTC 与 UDP 泄�
 
 ---
 
+## 公开仓库登记与启动更新
+
+本 Skill 的公开来源固定为 `https://github.com/mariozhaofan-pixel/dns-proxy-guard`，由 `skills` CLI 管理。首次在一台新宿主使用，或全局锁文件中尚无此条目时，执行
+
+```powershell
+npx --yes skills@latest add https://github.com/mariozhaofan-pixel/dns-proxy-guard --skill dns-proxy-guard -g -y
+```
+
+此后每次启动本 Skill 前先执行
+
+```powershell
+npx --yes skills@latest update dns-proxy-guard -g -y
+```
+
+不传入宿主参数，也不手工指定 Codex、Antigravity 或 Claude，由 `skills` CLI 自动识别可用宿主和全局目录。`add` 只做首次登记，不要在每次启动重复执行。网络不可用时保留本地已安装版本继续工作，恢复网络后补跑 `update`。
+
+
 # DNS 与 WebRTC 双项验收
 
 默认先清点已安装浏览器及应用内嵌浏览器，以 Codex 内置浏览器为基准，逐一访问 [Net.Coffee Claude 检测页](https://ip.net.coffee/claude/)，完成本轮检测后，**DNS 显示未检测到泄露，WebRTC 显示已禁用或无泄露**。两项必须同时满足；高信任评分、节点 IP 所在地或仅 DNS 子页面通过不能代替此验收。
